@@ -607,12 +607,16 @@
   /* ------------------------------- ORIGEN DE DATOS ------------------------ */
   const SB_URL   = 'https://qiidodrtxchurazrghyr.supabase.co';
   const SB_TABLA = 'lecturas_hvac';
+  const SB_TABLA_ENERGIA = 'lecturas_energia';
   const SB_CLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpaWRvZHJ0eGNodXJhenJnaHlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NDkwMDQsImV4cCI6MjEwODAyNTAwNH0.12wbnPavwGr4tEH1kz9ZtgSxHUYvL9gyrbMqFOBX2hg';
 
   const PAGINA     = 1000;
   const MAX_FILAS  = 20000;
   const ATM_PSI    = 14.696;
   const PSI_POR_BAR = 14.5038;
+
+  /* Ventana máxima para emparejar una lectura HVAC con una eléctrica. */
+  const CRUCE_ENERGIA_MS = 30000;
 
   const K_PREFS  = 'refrig_extremos_prefs';
   const K_ASIGN  = 'refrig_asignacion_sondas_v3';
@@ -810,7 +814,9 @@
     { key: 't5',      label: 'T5 Ambiente',         corto: 'T5 Amb',  tipo: 'temp' },
     { key: 'shTotal', label: 'SH Total',            corto: 'SH Total', tipo: 'temp', delta: true },
     { key: 'shUtil',  label: 'SH Útil',             corto: 'SH Útil',  tipo: 'temp', delta: true },
-    { key: 'sc',      label: 'SC · Subenfriamiento', corto: 'SC SubEnf', tipo: 'temp', delta: true }
+    { key: 'sc',      label: 'SC · Subenfriamiento', corto: 'SC SubEnf', tipo: 'temp', delta: true },
+    { key: 'voltaje',   label: 'Voltaje',   corto: 'Voltaje',   tipo: 'volt' },
+    { key: 'corriente', label: 'Corriente', corto: 'Corriente', tipo: 'amp'  }
   ];
 
   /* Variables visibles en la tabla y en el CSV. La selección se guarda en las
@@ -865,6 +871,16 @@
   function limpiarPresion(v) {
     const n = aNumero(v);
     return (n !== null && n > -15 && n < 1500) ? n : null;
+  }
+  /* 318 V en una red de 120/220 V es una lectura inválida: se descarta para
+     que no estire los extremos de voltaje. El 0 se conserva (sin tensión). */
+  function limpiarVoltaje(v) {
+    const n = aNumero(v);
+    return (n !== null && n >= 0 && n <= 300) ? n : null;
+  }
+  function limpiarCorriente(v) {
+    const n = aNumero(v);
+    return (n !== null && n >= 0 && n <= 100) ? n : null;
   }
   function p2(n) { return String(n).padStart(2, '0'); }
 
@@ -966,6 +982,40 @@
   }
   function unidadTemp() {
     return '°' + tUnit;
+  }
+  /* Voltaje y corriente no dependen de las unidades de presión/temperatura:
+     se muestran siempre en V y A. */
+  function convVolt(v) {
+    return (v === null || v === undefined) ? null : v;
+  }
+  function convAmp(v) {
+    return (v === null || v === undefined) ? null : v;
+  }
+  function unidadVolt() {
+    return 'V';
+  }
+  function unidadAmp() {
+    return 'A';
+  }
+
+  /* Unidad que corresponde a cada columna según su tipo. */
+  function unidadDe(col) {
+    if (!col) return '';
+    if (col.tipo === 'pres') return unidadPres();
+    if (col.tipo === 'volt') return unidadVolt();
+    if (col.tipo === 'amp') return unidadAmp();
+    if (col.delta) return unidadTempDelta();
+    return unidadTemp();
+  }
+
+  /* Aplica la conversión de presentación correcta según el tipo de canal. */
+  function convertirValor(v, col) {
+    if (v === null || v === undefined) return null;
+    if (col.tipo === 'pres') return convPres(v);
+    if (col.tipo === 'volt') return convVolt(v);
+    if (col.tipo === 'amp') return convAmp(v);
+    if (col.delta) return convDelta(v);
+    return convTemp(v);
   }
 
   /* -------------------------------- LÍMITES ------------------------------- */
@@ -1076,6 +1126,12 @@
         optMin = lim.scMin;
         optMax = lim.scMax;
         break;
+      case 'voltaje':
+        optMin = 198;   /* 220 V ±10 % */
+        optMax = 242;
+        break;
+      case 'corriente':
+        return 'ok';    /* sin límite fijo: depende del equipo */
       default:
         return 'ok';
     }
@@ -1113,8 +1169,8 @@
     return Promise.race([promesa, corte]).finally(() => clearTimeout(timer));
   }
 
-  async function sbPedir(consulta) {
-    const url = SB_URL + '/rest/v1/' + SB_TABLA + '?' + consulta;
+  async function sbPedirTabla(consulta, tabla) {
+    const url = SB_URL + '/rest/v1/' + tabla + '?' + consulta;
     const res = await conTimeout(fetch(url, {
       headers: {
         'apikey': SB_CLAVE,
@@ -1131,27 +1187,32 @@
     return res.json();
   }
 
-  function interpretarError(err) {
+  function sbPedir(consulta) {
+    return sbPedirTabla(consulta, SB_TABLA);
+  }
+
+  function interpretarError(err, tabla) {
     const msg = String((err && err.message) || err || 'Error desconocido');
+    const nombre = tabla || SB_TABLA;
     if (msg.indexOf('TIMEOUT') >= 0) return 'el servidor no respondió a tiempo.';
     if (msg.indexOf('Supabase HTTP 401') >= 0) return 'la clave pública de Supabase fue rechazada.';
     if (msg.indexOf('Supabase HTTP 403') >= 0) return 'Supabase no permite leer la tabla con la clave pública (RLS).';
-    if (msg.indexOf('Supabase HTTP 404') >= 0) return 'la tabla lecturas_hvac no existe o no está expuesta.';
+    if (msg.indexOf('Supabase HTTP 404') >= 0) return 'la tabla ' + nombre + ' no existe o no está expuesta.';
     if (msg.indexOf('Failed to fetch') >= 0) return 'sin conexión o bloqueo de red/DNS.';
     return msg;
   }
 
-  async function traerVentana(inicioMs, finMs) {
+  async function traerVentanaTabla(tabla, columnas, inicioMs, finMs) {
     const desde = encodeURIComponent(new Date(inicioMs).toISOString());
     const hasta = encodeURIComponent(new Date(finMs).toISOString());
-    const base = 'select=*&created_at=gte.' + desde + '&created_at=lte.' + hasta +
+    const base = 'select=' + columnas + '&created_at=gte.' + desde + '&created_at=lte.' + hasta +
                  '&order=created_at.asc,id.asc';
     const filas = [];
     let offset = 0;
     let truncado = false;
 
     while (offset < MAX_FILAS) {
-      const lote = await sbPedir(base + '&limit=' + PAGINA + '&offset=' + offset);
+      const lote = await sbPedirTabla(base + '&limit=' + PAGINA + '&offset=' + offset, tabla);
       if (!Array.isArray(lote) || !lote.length) break;
       filas.push.apply(filas, lote);
       if (lote.length < PAGINA) break;
@@ -1159,6 +1220,51 @@
       if (offset >= MAX_FILAS) truncado = true;
     }
     return { filas: filas, truncado: truncado };
+  }
+
+  function traerVentana(inicioMs, finMs) {
+    return traerVentanaTabla(SB_TABLA, '*', inicioMs, finMs);
+  }
+
+  /* Empareja cada lectura HVAC con la eléctrica más cercana (±30 s) por
+     búsqueda binaria. Si no hay ninguna cerca, voltaje y corriente quedan en
+     null. Devuelve las filas HVAC enriquecidas. */
+  function cruzarEnergia(filasHvac, filasEnergia) {
+    const energia = (filasEnergia || [])
+      .map(f => ({ fila: f, t: new Date(f && f.created_at).getTime() }))
+      .filter(o => Number.isFinite(o.t))
+      .sort((a, b) => a.t - b.t);
+
+    return (filasHvac || []).map(fila => {
+      const t = new Date(fila && fila.created_at).getTime();
+      let voltaje = null;
+      let corriente = null;
+
+      if (Number.isFinite(t) && energia.length) {
+        let bajo = 0;
+        let alto = energia.length - 1;
+        while (bajo < alto) {
+          const medio = (bajo + alto) >> 1;
+          if (energia[medio].t < t) bajo = medio + 1;
+          else alto = medio;
+        }
+        let indice = bajo;
+        let diferencia = Math.abs(energia[indice].t - t);
+        if (indice > 0) {
+          const diferenciaAnterior = Math.abs(energia[indice - 1].t - t);
+          if (diferenciaAnterior < diferencia) {
+            indice = indice - 1;
+            diferencia = diferenciaAnterior;
+          }
+        }
+        if (diferencia <= CRUCE_ENERGIA_MS) {
+          voltaje = limpiarVoltaje(energia[indice].fila.voltaje);
+          corriente = limpiarCorriente(energia[indice].fila.corriente);
+        }
+      }
+
+      return Object.assign({}, fila, { voltaje: voltaje, corriente: corriente });
+    });
   }
 
   /* ------------------------------- AGRUPACIÓN ----------------------------- */
@@ -1190,6 +1296,7 @@
           p1: [], p2: [],
           t1: [], t2: [], t3: [], t4: [], t5: [],
           shTotal: [], shUtil: [], sc: [],
+          voltaje: [], corriente: [],
           muestras: 0
         };
         buckets.set(inicio, b);
@@ -1211,6 +1318,13 @@
       if (t3 !== null) b.t3.push(t3);
       if (t4 !== null) b.t4.push(t4);
       if (t5 !== null) b.t5.push(t5);
+
+      /* Canales eléctricos: vienen cruzados desde lecturas_energia o como
+         filas propias cuando no hay lectura HVAC cerca. */
+      const v = limpiarVoltaje(fila.voltaje);
+      const a = limpiarCorriente(fila.corriente);
+      if (v !== null) b.voltaje.push(v);
+      if (a !== null) b.corriente.push(a);
 
       /* Indicadores derivados con la tabla P–T del refrigerante elegido. */
       if (lim && lim.ref && lim.ref.dome) {
@@ -1240,6 +1354,8 @@
         shTotal: minMax(b.shTotal),
         shUtil: minMax(b.shUtil),
         sc: minMax(b.sc),
+        voltaje: minMax(b.voltaje),
+        corriente: minMax(b.corriente),
         muestras: b.muestras
       }))
       .sort((a, b) => b.inicio - a.inicio);
@@ -1248,8 +1364,7 @@
   /* -------------------------------- FORMATO ------------------------------- */
   function fmtValor(v, col) {
     if (v === null || v === undefined) return '—';
-    const x = (col.tipo === 'pres') ? convPres(v)
-            : (col.delta ? convDelta(v) : convTemp(v));
+    const x = convertirValor(v, col);
     if (x === null || !Number.isFinite(x)) return '—';
     return x.toFixed(1);
   }
@@ -1263,15 +1378,11 @@
 
   /* -------------------------------- CABECERA ------------------------------ */
   function renderCabecera() {
-    const uP = unidadPres();
-    const uT = unidadTemp();
-    const uD = unidadTempDelta();
     let html = '<tr><th>Intervalo</th>';
 
     columnasVisibles().forEach(c => {
-      const u = (c.tipo === 'pres') ? uP : (c.delta ? uD : uT);
       html += '<th title="' + c.label + '">' + (c.corto || c.label) +
-              '<small>mín/máx ' + u + '</small></th>';
+              '<small>mín/máx ' + unidadDe(c) + '</small></th>';
     });
 
     html += '<th>Muestras<small>lecturas</small></th></tr>';
@@ -1357,13 +1468,64 @@
     $('resumenInfo').textContent = '';
 
     try {
-      const resp = await traerVentana(inicio, fin);
+      /* Las dos fuentes viven en tablas distintas y pueden fallar por
+         separado: se piden en paralelo y se tolera que falle solo una. */
+      const resultados = await Promise.allSettled([
+        traerVentanaTabla(SB_TABLA, '*', inicio, fin),
+        traerVentanaTabla(SB_TABLA_ENERGIA, 'created_at,voltaje,corriente', inicio, fin)
+      ]);
+
+      const resHvac = resultados[0];
+      const resEnergia = resultados[1];
+      const hvacOk = resHvac.status === 'fulfilled';
+      const energiaOk = resEnergia.status === 'fulfilled';
+
+      /* Si no se pudo leer ninguna de las dos, es un error de carga. */
+      if (!hvacOk && !energiaOk) throw resHvac.reason || resEnergia.reason;
+
+      const filasHvac = hvacOk ? normalizarFilas(resHvac.value.filas) : [];
+      const filasEnergia = energiaOk ? normalizarFilas(resEnergia.value.filas) : [];
+
+      /* 1) Cruzar cada fila HVAC con la lectura eléctrica más cercana. */
+      const cruzadas = cruzarEnergia(filasHvac, filasEnergia);
+
+      /* 2) Conservar las lecturas eléctricas que no tienen HVAC a ±30 s,
+            para que se vean aunque lecturas_hvac esté vacía. */
+      const tiemposHvac = filasHvac
+        .map(f => new Date(f.created_at).getTime())
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b);
+
+      const hayHvacCerca = t => {
+        let bajo = 0;
+        let alto = tiemposHvac.length;
+        while (bajo < alto) {
+          const medio = (bajo + alto) >> 1;
+          if (tiemposHvac[medio] < t) bajo = medio + 1;
+          else alto = medio;
+        }
+        const siguiente = bajo < tiemposHvac.length ? Math.abs(tiemposHvac[bajo] - t) : Infinity;
+        const anterior = bajo > 0 ? Math.abs(tiemposHvac[bajo - 1] - t) : Infinity;
+        return Math.min(siguiente, anterior) <= CRUCE_ENERGIA_MS;
+      };
+
+      const soloEnergia = filasEnergia
+        .map(e => ({ fila: e, t: new Date(e.created_at).getTime() }))
+        .filter(o => Number.isFinite(o.t) && !hayHvacCerca(o.t))
+        .map(o => ({
+          created_at: o.fila.created_at,
+          voltaje: limpiarVoltaje(o.fila.voltaje),
+          corriente: limpiarCorriente(o.fila.corriente)
+        }));
+
       /* La consulta filtra por created_at, pero se recorta igualmente a la
          ventana exacta para descartar lecturas en el borde. */
-      filasCrudas = normalizarFilas(resp.filas).filter(f => {
-        const t = new Date(f.created_at).getTime();
-        return t >= inicio - 2000 && t <= fin + 2000;
-      });
+      filasCrudas = cruzadas.concat(soloEnergia)
+        .filter(f => {
+          const t = new Date(f.created_at).getTime();
+          return t >= inicio - 2000 && t <= fin + 2000;
+        })
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
       /* Si el usuario cambió el intervalo o el refrigerante mientras se
          descargaba, se respeta el valor actual. */
@@ -1390,8 +1552,19 @@
         fechaCorta(inicio) + ' → ' + fechaCorta(fin);
 
       const notas = [];
-      if (resp.truncado) {
-        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas: reduzca el rango o aumente el intervalo.');
+      if (!hvacOk) {
+        notas.push('No se pudo leer lecturas_hvac: ' + interpretarError(resHvac.reason, SB_TABLA) +
+                   ' Se muestran solo los canales eléctricos.');
+      }
+      if (!energiaOk) {
+        notas.push('No se pudo leer lecturas_energia: ' + interpretarError(resEnergia.reason, SB_TABLA_ENERGIA) +
+                   ' Voltaje y corriente aparecerán vacíos.');
+      }
+      if (hvacOk && resHvac.value.truncado) {
+        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas HVAC: reduzca el rango o aumente el intervalo.');
+      }
+      if (energiaOk && resEnergia.value.truncado) {
+        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas eléctricas: reduzca el rango o aumente el intervalo.');
       }
       $('nota').textContent = notas.join(' ');
       guardarPrefs();
@@ -1452,8 +1625,7 @@
 
   function numeroCSV(v, col) {
     if (v === null || v === undefined) return '';
-    const x = (col.tipo === 'pres') ? convPres(v)
-            : (col.delta ? convDelta(v) : convTemp(v));
+    const x = convertirValor(v, col);
     if (x === null || !Number.isFinite(x)) return '';
     return x.toFixed(2).replace('.', ',');
   }
@@ -1464,14 +1636,11 @@
       return;
     }
 
-    const uP = unidadPres();
-    const uT = unidadTemp();
-    const uD = unidadTempDelta();
     const cabecera = ['Intervalo_inicio'];
     const cols = columnasVisibles();
 
     cols.forEach(c => {
-      const u = (c.tipo === 'pres') ? uP : (c.delta ? uD : uT);
+      const u = unidadDe(c);
       const etiqueta = c.label.replace(/\s*·\s*/g, ' ').trim();
       cabecera.push(etiqueta + '_min (' + u + ')');
       cabecera.push(etiqueta + '_max (' + u + ')');
