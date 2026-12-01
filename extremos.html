@@ -60,7 +60,7 @@
     .series-toggle .punto {width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
     /* --------------------------------- TABLA -------------------------------- */
     .tabla-caja {flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--bg); }
-    .tabla-extremos {width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
+    .tabla-extremos {width: 100%; max-width: 900px; margin: 0 auto; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
     .tabla-extremos thead th {position: sticky; top: 0; z-index: 3; padding: 8px 6px; background: var(--panel2); border-bottom: 1px solid var(--line-fuerte); color: var(--sutil); font-size: .68rem; font-weight: 780; letter-spacing: .03em; text-transform: uppercase; text-align: right; white-space: nowrap; }
     .tabla-extremos thead th:first-child {left: 0; z-index: 5; width: 1%; padding-left: 8px; padding-right: 8px; text-align: left; }
     .tabla-extremos thead th small {display: block; margin-top: 2px; font-size: .60rem; font-weight: 600; letter-spacing: .01em; text-transform: none; color: var(--tenue); }
@@ -102,7 +102,7 @@
       #topbar, #rangeMenu, .toast, #avisoGirar { display: none !important; }
       html, body { height: auto; display: block; overflow: visible; background: #fff; color: #000; }
       .tabla-caja { overflow: visible; }
-      .tabla-extremos { font-size: 8.5px; }
+      .tabla-extremos { width: 100%; max-width: none; font-size: 8.5px; }
       .tabla-extremos thead th, .tabla-extremos tbody td {position: static; padding: 4px 6px; white-space: normal; }
       @page { size: A4 landscape; margin: 8mm; } }
   </style>
