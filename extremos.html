@@ -53,7 +53,8 @@
     #btnAplicarRango { margin-top: 6px; width: 100%; }
     .oculto { display: none !important; }
     /* ---------------------------- TOGGLES DE SERIES ------------------------- */
-    .toggles {flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: thin; }
+    .toggles {flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
+    .toggles::-webkit-scrollbar { display: none; }
     .series-toggle {display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--toggle-borde); border-radius: 999px; background: var(--toggle); color: var(--sutil); font-family: inherit; font-size: .62rem; font-weight: 700; white-space: nowrap; opacity: .45; cursor: pointer; transition: opacity .15s, background .15s, color .15s; }
     .series-toggle.active {opacity: 1; color: var(--texto); background: var(--toggle-activo); border-color: var(--line-fuerte); }
     .series-toggle .punto {width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
@@ -79,6 +80,13 @@
       .tabla-extremos thead th, .tabla-extremos tbody td { padding: 6px 5px; }
       .tabla-extremos thead th:first-child,
       .tabla-extremos tbody td:first-child { padding-left: 7px; padding-right: 7px; } }
+    /* --------------------------- OBJETIVOS TÁCTILES ------------------------- */
+    @media (pointer: coarse), (max-width: 900px) {.btn-salir { height: 34px; padding: 0 12px; }
+      .range-btn { height: 34px; padding: 0 11px; font-size: .72rem; }
+      .series-toggle { height: 34px; padding: 0 10px; font-size: .66rem; } }
+    @media (max-width: 620px) {.toggles { gap: 3px; }
+      .series-toggle { padding: 0 7px; }
+      .bar-acciones { gap: 5px; } }
     /* --------------------------- AVISO DE ORIENTACIÓN ----------------------- */
     #avisoGirar {position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: var(--bg); text-align: center; padding: 2rem; }
     @media (orientation: portrait) {#avisoGirar.force-hint { display: flex; } }
