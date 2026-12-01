@@ -9,558 +9,213 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>Registro de extremos — Monitor HVAC</title>
   <style>
-    :root {
-      --bg: #0b1220;
-      --panel: #0f1a2a;
-      --panel2: #121c27;
-      --line: rgba(148, 163, 184, .16);
-      --line-fuerte: rgba(148, 163, 184, .30);
-      --texto: #e8eef7;
-      --sutil: #94a3b8;
-      --tenue: #64748b;
-      --acento: #38bdf8;
-      --ok: #34d399;
-      --warn: #a78bfa;
-      --crit: #f87171;
-      --radio: 14px;
-    }
-
-    html[data-tema="claro"] {
-      --bg: #eef2f7;
-      --panel: #ffffff;
-      --panel2: #f8fafc;
-      --line: rgba(15, 23, 42, .10);
-      --line-fuerte: rgba(15, 23, 42, .22);
-      --texto: #0f172a;
-      --sutil: #475569;
-      --tenue: #64748b;
-      --acento: #0284c7;
-      --ok: #059669;
-      --warn: #7c3aed;
-      --crit: #dc2626;
-    }
-
+    :root {--bg: #0b1220; --panel: #0f1a2a; --panel2: #121c27; --line: rgba(148, 163, 184, .16); --line-fuerte: rgba(148, 163, 184, .30); --texto: #e8eef7; --sutil: #94a3b8; --tenue: #64748b; --acento: #38bdf8; --ok: #34d399; --crit: #f87171; --barra: rgba(15, 23, 42, .90); --barra-borde: rgba(51, 65, 85, .60); --toggle: #1e293b; --toggle-borde: #334155; --toggle-activo: #334155; --radio: 12px; }
+    html[data-tema="claro"] {--bg: #eef2f7; --panel: #ffffff; --panel2: #f8fafc; --line: rgba(15, 23, 42, .10); --line-fuerte: rgba(15, 23, 42, .22); --texto: #0f172a; --sutil: #475569; --tenue: #64748b; --acento: #0284c7; --ok: #059669; --crit: #dc2626; --barra: rgba(255, 255, 255, .92); --barra-borde: rgba(15, 23, 42, .14); --toggle: #e2e8f0; --toggle-borde: #cbd5e1; --toggle-activo: #cbd5e1; }
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--texto);
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
+    html, body { height: 100%; }
+    body {margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--texto); font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
     /* ------------------------------- BARRA SUPERIOR ------------------------- */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 18px;
-      background: color-mix(in srgb, var(--panel) 92%, transparent);
-      border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(10px);
-    }
-
-    .marca { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .marca h1 { margin: 0; font-size: 1rem; letter-spacing: .01em; }
-    .marca p { margin: 2px 0 0; font-size: .68rem; color: var(--sutil); }
-
-    .volver {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 7px 11px;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 10px;
-      color: var(--texto);
-      text-decoration: none;
-      font-size: .72rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .volver:hover { border-color: var(--acento); color: var(--acento); }
-
-    .topbar-der { display: flex; align-items: center; gap: 10px; }
-    .reloj { font-size: .7rem; color: var(--sutil); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-    .btn-icono {
-      width: 34px; height: 34px;
-      display: grid; place-items: center;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 10px;
-      background: transparent;
-      color: var(--texto);
-      font-size: .95rem;
-      cursor: pointer;
-    }
-    .btn-icono:hover { border-color: var(--acento); }
-
-    /* ---------------------------------- LAYOUT ------------------------------ */
-    main { padding: 16px 18px 40px; }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radio);
-      overflow: hidden;
-    }
-
-    .filtros {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(96px, 1fr)) auto;
-      align-items: end;
-      gap: 10px 12px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .campo > span {
-      font-size: .58rem;
-      font-weight: 750;
-      letter-spacing: .07em;
-      text-transform: uppercase;
-      color: var(--sutil);
-    }
-
-    .campo input, .campo select {
-      width: 100%;
-      height: 34px;
-      padding: 0 9px;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 9px;
-      background: var(--panel2);
-      color: var(--texto);
-      font-size: .76rem;
-      font-family: inherit;
-    }
-    .campo input:focus, .campo select:focus {
-      outline: none;
-      border-color: var(--acento);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 22%, transparent);
-    }
-
-    .acciones { display: flex; gap: 8px; align-items: end; }
-
-    .btn {
-      height: 34px;
-      padding: 0 14px;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 9px;
-      background: var(--panel2);
-      color: var(--texto);
-      font-size: .74rem;
-      font-weight: 650;
-      font-family: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
-    .btn:disabled { opacity: .5; cursor: progress; }
-
-    .btn-primario {
-      background: color-mix(in srgb, var(--acento) 18%, var(--panel2));
-      border-color: color-mix(in srgb, var(--acento) 55%, transparent);
-      color: var(--acento);
-    }
-
-    /* --------------------------- VARIABLES VISIBLES ------------------------- */
-    .variables-fila {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px 0;
-    }
-    .variables {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-      min-width: 0;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: thin;
-    }
-    .variables-titulo {
-      flex: 0 0 auto;
-      font-size: .6rem;
-      font-weight: 700;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--tenue);
-      margin-right: 2px;
-    }
-    .var-check {
-      flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--tenue);
-      font-size: .7rem;
-      white-space: nowrap;
-      cursor: pointer;
-      user-select: none;
-    }
-    .var-check input {
-      width: 13px;
-      height: 13px;
-      margin: 0;
-      accent-color: var(--acento);
-      cursor: pointer;
-    }
-    .var-check.marcada {
-      color: var(--texto);
-      border-color: color-mix(in srgb, var(--acento) 55%, var(--line-fuerte));
-      background: color-mix(in srgb, var(--acento) 12%, transparent);
-    }
-    .btn-todas {
-      flex: 0 0 auto;
-      padding: 5px 10px;
-      border: 1px solid var(--line-fuerte);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--sutil);
-      font-family: inherit;
-      font-size: .7rem;
-      cursor: pointer;
-    }
-    .btn-todas:hover { color: var(--acento); border-color: var(--acento); }
-
-    /* -------------------------------- ESTADO -------------------------------- */
-    .linea-estado {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 18px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--line);
-      font-size: .7rem;
-      color: var(--sutil);
-    }
-
-    #estado { font-weight: 650; color: var(--texto); }
-    #estado.error { color: var(--crit); }
-
+    #topbar {position: sticky; top: 0; z-index: 30; flex: 0 0 auto; }
+    .ui-bar {background: var(--barra); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-color: var(--barra-borde); }
+    .border-b { border-bottom: 1px solid var(--barra-borde); }
+    .bar-row {display: flex; align-items: center; gap: 8px; padding: 7px 12px; min-width: 0; }
+    .bar-row + .bar-row { border-top: 1px solid var(--line); }
+    .btn-salir {display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border: 1px solid #f43f5e; border-radius: 9px; background: #e11d48; color: #fff; font-size: .72rem; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 6px 16px rgba(225, 29, 72, .28); transition: background .15s, transform .1s; }
+    .btn-salir:hover { background: #f43f5e; }
+    .btn-salir:active { transform: scale(.96); }
+    .bar-titulo {flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .bar-titulo .titulo {font-size: .88rem; font-weight: 700; color: var(--acento); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #statusBadge {flex: 0 1 auto; max-width: 52vw; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: .62rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s, background .15s, border-color .15s; }
+    #statusBadge.cargando {background: rgba(245, 158, 11, .12); color: #fbbf24; border-color: rgba(245, 158, 11, .28); }
+    #statusBadge.ok {background: rgba(16, 185, 129, .12); color: var(--ok); border-color: rgba(16, 185, 129, .28); }
+    #statusBadge.error {background: rgba(248, 113, 113, .12); color: var(--crit); border-color: rgba(248, 113, 113, .28); }
+    html[data-tema="claro"] #statusBadge.cargando { color: #b45309; }
+    .bar-acciones {display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .menu-ancla { position: relative; }
+    /* -------------------------------- BOTONES ------------------------------- */
+    .range-btn {display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; padding: 0 9px; border: 1px solid var(--toggle-borde); border-radius: 7px; background: transparent; color: var(--sutil); font-family: inherit; font-size: .68rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+    .range-btn:hover { color: var(--texto); border-color: var(--acento); }
+    .range-btn:disabled { opacity: .5; cursor: progress; }
+    .range-btn.active {background: #0284c7; color: #fff; border-color: #0284c7; }
+    /* ------------------------------ MENÚ DE RANGO --------------------------- */
+    #rangeMenu {position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: none; width: 286px; max-width: calc(100vw - 16px); padding: 10px; border: 1px solid var(--line-fuerte); border-radius: var(--radio); background: var(--panel); box-shadow: 0 18px 42px rgba(0, 0, 0, .48); }
+    #rangeMenu.open { display: block; }
+    .menu-seccion + .menu-seccion {margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .menu-titulo {margin-bottom: 6px; font-size: .55rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--tenue); }
+    .menu-fila { display: flex; flex-wrap: wrap; gap: 5px; }
+    .menu-fila .range-btn { flex: 1 1 auto; }
+    .menu-campo {display: flex; flex-direction: column; gap: 3px; flex: 1 1 112px; min-width: 0; font-size: .62rem; color: var(--sutil); }
+    .menu-campo input {width: 100%; min-width: 0; height: 28px; padding: 0 6px; border: 1px solid var(--line-fuerte); border-radius: 7px; background: var(--panel2); color: var(--texto); font-family: inherit; font-size: .68rem; }
+    .menu-campo input:focus {outline: none; border-color: var(--acento); }
+    #seccionPersonalizado { display: none; }
+    #seccionPersonalizado.visible { display: block; }
+    #seccionPersonalizado .menu-fila { align-items: flex-end; }
+    #btnAplicarRango { margin-top: 6px; width: 100%; }
+    .oculto { display: none !important; }
+    /* ---------------------------- TOGGLES DE SERIES ------------------------- */
+    .toggles {flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: thin; }
+    .series-toggle {display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--toggle-borde); border-radius: 999px; background: var(--toggle); color: var(--sutil); font-family: inherit; font-size: .62rem; font-weight: 700; white-space: nowrap; opacity: .45; cursor: pointer; transition: opacity .15s, background .15s, color .15s; }
+    .series-toggle.active {opacity: 1; color: var(--texto); background: var(--toggle-activo); border-color: var(--line-fuerte); }
+    .series-toggle .punto {width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
     /* --------------------------------- TABLA -------------------------------- */
-    .tabla-caja {
-      max-height: calc(100vh - 290px);
-      min-height: 180px;
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-
-    .tabla-extremos {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: .88rem;
-    }
-
-    .tabla-extremos thead th {
-      position: sticky;
-      top: 0;
-      z-index: 3;
-      padding: 8px 10px;
-      background: var(--panel2);
-      border-bottom: 1px solid var(--line-fuerte);
-      color: var(--sutil);
-      font-size: .72rem;
-      font-weight: 780;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .tabla-extremos thead th:first-child {
-      left: 0;
-      z-index: 5;
-      width: 1%;
-      padding-left: 8px;
-      padding-right: 8px;
-      text-align: left;
-    }
-
-    .tabla-extremos thead th small {
-      display: block;
-      margin-top: 2px;
-      font-size: .64rem;
-      font-weight: 600;
-      letter-spacing: .01em;
-      text-transform: none;
-      color: var(--tenue);
-    }
-
-    .tabla-extremos tbody td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      text-align: right;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      color: var(--sutil);
-    }
-
-    .tabla-extremos tbody td:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 2;
-      width: 1%;
-      padding-left: 8px;
-      padding-right: 8px;
-      text-align: left;
-      background: var(--panel2);
-      color: var(--texto);
-      font-weight: 600;
-    }
-
-    .tabla-extremos tbody tr:hover td {
-      background: color-mix(in srgb, var(--acento) 6%, transparent);
-    }
-
+    .tabla-caja {flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--bg); }
+    .tabla-extremos {width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
+    .tabla-extremos thead th {position: sticky; top: 0; z-index: 3; padding: 8px 6px; background: var(--panel2); border-bottom: 1px solid var(--line-fuerte); color: var(--sutil); font-size: .68rem; font-weight: 780; letter-spacing: .03em; text-transform: uppercase; text-align: right; white-space: nowrap; }
+    .tabla-extremos thead th:first-child {left: 0; z-index: 5; width: 1%; padding-left: 8px; padding-right: 8px; text-align: left; }
+    .tabla-extremos thead th small {display: block; margin-top: 2px; font-size: .60rem; font-weight: 600; letter-spacing: .01em; text-transform: none; color: var(--tenue); }
+    .tabla-extremos tbody td {padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sutil); }
+    .tabla-extremos tbody td:first-child {position: sticky; left: 0; z-index: 2; width: 1%; padding-left: 8px; padding-right: 8px; text-align: left; background: var(--panel2); color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tabla-extremos tbody tr:hover td {background: color-mix(in srgb, var(--acento) 6%, transparent); }
     .tabla-extremos tbody tr:hover td:first-child { background: var(--panel2); }
-
-    .tabla-extremos tbody td.vacio { color: var(--tenue); }
-
-    .sin-datos {
-      padding: 44px 20px;
-      text-align: center;
-      color: var(--tenue);
-      font-size: .78rem;
-    }
-
-    .nota {
-      margin: 0;
-      padding: 9px 16px;
-      border-top: 1px solid var(--line);
-      font-size: .66rem;
-      color: var(--tenue);
-      min-height: 30px;
-    }
-
+    .sin-datos {padding: 44px 20px; text-align: center; color: var(--tenue); font-size: .78rem; }
     /* --------------------------------- TOAST -------------------------------- */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 22px;
-      transform: translate(-50%, 16px);
-      z-index: 40;
-      padding: 9px 16px;
-      border-radius: 10px;
-      background: var(--panel2);
-      border: 1px solid var(--line-fuerte);
-      color: var(--texto);
-      font-size: .74rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .18s ease, transform .18s ease;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
-    }
+    .toast {position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); z-index: 60; max-width: min(560px, calc(100vw - 24px)); padding: 9px 16px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line-fuerte); color: var(--texto); font-size: .74rem; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
-
     /* ------------------------------- RESPONSIVE ----------------------------- */
-    @media (max-width: 1180px) {
-      .filtros { grid-template-columns: repeat(2, minmax(96px, 1fr)); }
-      .acciones { grid-column: 1 / -1; justify-content: flex-end; }
-    }
-
-    @media (max-width: 720px) {
-      main { padding: 10px; }
-      .topbar { padding: 8px 12px; }
-      .marca p { display: none; }
-      .filtros { grid-template-columns: repeat(2, minmax(90px, 1fr)); padding: 12px; }
-      .tabla-caja { max-height: calc(100vh - 330px); }
-    }
-
+    @media (max-width: 720px) {.bar-row { padding: 6px 8px; gap: 6px; }
+      .bar-titulo .titulo { font-size: .76rem; }
+      #statusBadge { max-width: 40vw; }
+      .tabla-extremos { font-size: .72rem; }
+      .tabla-extremos thead th, .tabla-extremos tbody td { padding: 6px 5px; }
+      .tabla-extremos thead th:first-child,
+      .tabla-extremos tbody td:first-child { padding-left: 7px; padding-right: 7px; } }
     /* --------------------------- AVISO DE ORIENTACIÓN ----------------------- */
-    /* En móvil en vertical se tapa la página con este aviso: al tocar el botón
-       se pide pantalla completa y se bloquea la orientación en horizontal,
-       igual que en grafica.html y mollier.html. */
-    #avisoGirar {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg);
-      text-align: center;
-      padding: 2rem;
-    }
-    @media (orientation: portrait) {
-      #avisoGirar.force-hint { display: flex; }
-    }
+    #avisoGirar {position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: var(--bg); text-align: center; padding: 2rem; }
+    @media (orientation: portrait) {#avisoGirar.force-hint { display: flex; } }
     #avisoGirar.oculto { display: none !important; }
-
-    .icono-girar {
-      font-size: 3.5rem;
-      display: inline-block;
-      animation: girar 2s ease-in-out infinite;
-    }
-    @keyframes girar {
-      0%, 100% { transform: rotate(0deg); }
-      50%      { transform: rotate(90deg); }
-    }
+    .icono-girar {font-size: 3.5rem; display: inline-block; animation: girar 2s ease-in-out infinite; }
+    @keyframes girar {0%, 100% { transform: rotate(0deg); }
+      50%      { transform: rotate(90deg); } }
     .titulo-girar { font-size: 1.15rem; font-weight: 700; margin: .9rem 0 .4rem; }
     .texto-girar { font-size: .8rem; color: var(--sutil); margin-bottom: 1.4rem; }
-    .btn-horizontal {
-      padding: .7rem 1.4rem;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      background: var(--acento);
-      color: var(--bg);
-      font-weight: 700;
-      font-size: .8rem;
-      cursor: pointer;
-    }
-
+    .btn-horizontal {padding: .7rem 1.4rem; border: 1px solid transparent; border-radius: 10px; background: var(--acento); color: var(--bg); font-weight: 700; font-size: .8rem; cursor: pointer; }
     /* --------------------------------- IMPRESIÓN ---------------------------- */
-    @media print {
-      :root {
-        --bg: #fff; --panel: #fff; --panel2: #fff;
-        --texto: #000; --sutil: #333; --tenue: #555;
-        --line: #ccc; --line-fuerte: #999;
-      }
-      .topbar, .filtros, .variables-fila, .btn, .btn-icono, .toast, #avisoGirar { display: none !important; }
-      body { background: #fff; color: #000; }
-      main { padding: 0; }
-      .panel { border: none; }
-      .linea-estado, .nota { color: #333; }
-      .tabla-caja { max-height: none; overflow: visible; }
-      .tabla-extremos { min-width: 0 !important; font-size: 8.5px; }
-      .tabla-extremos thead th, .tabla-extremos tbody td {
-        position: static;
-        padding: 4px 6px;
-        white-space: normal;
-      }
-      @page { size: A4 landscape; margin: 8mm; }
-    }
+    @media print {:root {--bg: #fff; --panel: #fff; --panel2: #fff; --texto: #000; --sutil: #333; --tenue: #555; --line: #ccc; --line-fuerte: #999; }
+      #topbar, #rangeMenu, .toast, #avisoGirar { display: none !important; }
+      html, body { height: auto; display: block; overflow: visible; background: #fff; color: #000; }
+      .tabla-caja { overflow: visible; }
+      .tabla-extremos { font-size: 8.5px; }
+      .tabla-extremos thead th, .tabla-extremos tbody td {position: static; padding: 4px 6px; white-space: normal; }
+      @page { size: A4 landscape; margin: 8mm; } }
   </style>
 </head>
 <body>
-
   <div id="avisoGirar" role="dialog" aria-label="Usar en horizontal">
     <div>
       <div class="icono-girar">📱</div>
       <div class="titulo-girar">Gira el teléfono</div>
-      <div class="texto-girar">Para ver el registro de extremos a pantalla completa</div>
+      <div class="texto-girar">Para ver el registro a pantalla completa</div>
       <button type="button" id="btnHorizontal" class="btn-horizontal">Intentar pantalla completa</button>
     </div>
   </div>
-
-  <header class="topbar">
-    <div class="marca">
-      <a class="volver" href="./index.html">← Monitor</a>
-      <div>
-        <h1>Registro de extremos</h1>
-        <p>Máximos y mínimos por intervalo</p>
+  <header id="topbar" class="ui-bar border-b">
+    <div class="bar-row">
+      <a class="btn-salir" href="./index.html">← Monitor</a>
+      <div class="bar-titulo">
+        <span class="titulo">Registro de extremos</span>
+        <span id="statusBadge" class="cargando" role="status" aria-live="polite">● Cargando…</span>
+      </div>
+      <div class="bar-acciones">
+        <div class="menu-ancla">
+          <button id="btnRango" class="range-btn" type="button"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="rangeMenu">⏱ Rango ▾</button>
+          <div id="rangeMenu" role="menu" aria-label="Rango y unidades">
+            <div class="menu-seccion">
+              <div class="menu-titulo">Vista</div>
+              <div class="menu-fila">
+                <button id="btnVistaUltimas50" class="range-btn" type="button"
+                        data-vista="ultimas50" role="menuitem">Últimas 50</button>
+                <button id="btnVistaHistorial" class="range-btn" type="button"
+                        data-vista="historial" role="menuitem">Historial</button>
+              </div>
+            </div>
+            <div class="menu-seccion" id="seccionRangoRapido">
+              <div class="menu-titulo">Rango rápido</div>
+              <div class="menu-fila">
+                <button class="range-btn" type="button" data-rango="30m">30m</button>
+                <button class="range-btn" type="button" data-rango="1h">1h</button>
+                <button class="range-btn" type="button" data-rango="2h">2h</button>
+                <button class="range-btn" type="button" data-rango="4h">4h</button>
+                <button class="range-btn" type="button" data-rango="8h">8h</button>
+                <button class="range-btn" type="button" data-rango="24h">24h</button>
+                <button class="range-btn" type="button" data-rango="48h">48h</button>
+                <button class="range-btn" type="button" data-rango="72h">72h</button>
+                <button class="range-btn" type="button" id="btnPersonalizado" data-rango="personalizado">Personalizado…</button>
+              </div>
+            </div>
+            <div class="menu-seccion" id="seccionPersonalizado">
+              <div class="menu-titulo">Rango personalizado</div>
+              <div class="menu-fila">
+                <label class="menu-campo">Desde
+                  <input type="datetime-local" id="inDesde">
+                </label>
+                <label class="menu-campo">Hasta
+                  <input type="datetime-local" id="inHasta">
+                </label>
+              </div>
+              <button id="btnAplicarRango" class="range-btn" type="button">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <button id="btnTema" class="range-btn" type="button" title="Cambiar tema"
+                aria-label="Cambiar tema">🌙</button>
       </div>
     </div>
-    <div class="topbar-der">
-      <span class="reloj" id="reloj">--:--:--</span>
-      <button class="btn-icono" id="btnTema" type="button" title="Cambiar tema" aria-label="Cambiar tema">🌙</button>
+    <div class="bar-row">
+      <div id="variables" class="toggles" role="group" aria-label="Variables a mostrar"></div>
+      <button id="btnTodas" class="range-btn" type="button" title="Mostrar todas las variables">Todas</button>
+      <button id="btnCSV" class="range-btn" type="button">⬇ CSV</button>
+      <button id="btnPDF" class="range-btn" type="button">🖨 PDF</button>
     </div>
   </header>
-
-  <main>
-    <section class="panel">
-      <div class="filtros">
-        <label class="campo">
-          <span>Intervalo (min)</span>
-          <input id="inIntervalo" type="number" min="1" max="120" step="1" value="5" inputmode="numeric">
-        </label>
-        <label class="campo">
-          <span>Rango (horas)</span>
-          <input id="inRango" type="number" min="0.5" max="72" step="0.5" value="4" inputmode="decimal">
-        </label>
-        <label class="campo">
-          <span>Presión</span>
-          <select id="selPres">
-            <option value="psi">PSI (manométrica)</option>
-            <option value="bar">Bar (manométrica)</option>
-            <option value="kpa">kPa (manométrica)</option>
-          </select>
-        </label>
-        <label class="campo">
-          <span>Temperatura</span>
-          <select id="selTemp">
-            <option value="C">°C</option>
-            <option value="F">°F</option>
-          </select>
-        </label>
-        <div class="acciones">
-          <button class="btn btn-primario" id="btnCargar" type="button">↻ Cargar</button>
-          <button class="btn" id="btnCSV" type="button">⬇ Exportar CSV</button>
-          <button class="btn" id="btnImprimir" type="button">🖨 PDF</button>
-        </div>
-      </div>
-
-      <div class="variables-fila">
-        <div class="variables" id="variables" role="group" aria-label="Variables a mostrar"></div>
-        <button type="button" class="btn-todas" id="btnTodas" title="Mostrar todas las variables">Todas</button>
-      </div>
-
-      <div class="linea-estado">
-        <span id="estado">Listo</span>
-        <span id="resumenInfo"></span>
-      </div>
-
-      <div class="tabla-caja">
-        <table class="tabla-extremos">
-          <thead id="cabecera"></thead>
-          <tbody id="cuerpo">
-            <tr><td colspan="11" class="sin-datos">Pulsa «Cargar» para leer el histórico.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="nota" id="nota"></p>
-    </section>
+  <main class="tabla-caja">
+    <table class="tabla-extremos">
+      <thead id="cabecera"></thead>
+      <tbody id="cuerpo">
+        <tr><td colspan="11" class="sin-datos">No hay lecturas en el rango solicitado.</td></tr>
+      </tbody>
+    </table>
   </main>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script>
 (() => {
   'use strict';
-
   /* ==========================================================================
-     REGISTRO DE EXTREMOS · MÁX/MÍN POR INTERVALO
+     REGISTRO DE EXTREMOS · LECTURAS PROMEDIADAS DE 10 EN 10
      --------------------------------------------------------------------------
-     Página independiente del monitor. Lee la tabla `lecturas_hvac` de Supabase
-     y la cruza con `lecturas_energia` para mostrar el mínimo y el máximo de
-     cada canal de entrada (presiones, temperaturas, voltaje y corriente) en
-     intervalos configurables.
-
-     No calcula indicadores derivados ni usa CoolProp: solo presenta los
-     valores crudos tal como los publica el equipo.
+     Página independiente del monitor. Lee `lecturas_hvac` y `lecturas_energia`
+     de Supabase, cruza ambas fuentes por cercanía temporal (±30 s) y presenta
+     bloques de hasta 10 lecturas promediadas.
+     Dos vistas:
+       · Últimas 50  → las 500 lecturas más recientes, agrupadas en bloques.
+       · Historial   → cualquier rango de fechas/horas, también promediado.
+     No calcula indicadores derivados: solo canales crudos (p1, p2, t1..t5,
+     voltaje y corriente).
      ========================================================================== */
-
   /* ------------------------------- ORIGEN DE DATOS ------------------------ */
   const SB_URL   = 'https://qiidodrtxchurazrghyr.supabase.co';
   const SB_TABLA = 'lecturas_hvac';
   const SB_TABLA_ENERGIA = 'lecturas_energia';
   const SB_CLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpaWRvZHJ0eGNodXJhenJnaHlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NDkwMDQsImV4cCI6MjEwODAyNTAwNH0.12wbnPavwGr4tEH1kz9ZtgSxHUYvL9gyrbMqFOBX2hg';
-
   const PAGINA     = 1000;
   const MAX_FILAS  = 20000;
   const PSI_POR_BAR = 14.5038;
-
   /* Ventana máxima para emparejar una lectura HVAC con una eléctrica. */
   const CRUCE_ENERGIA_MS = 30000;
-
+  /* Promediado: bloques de 10 lecturas y corte por hueco de 2 minutos. */
+  const MAX_BLOQUE = 10;
+  const HUECO_BLOQUE_MS = 2 * 60 * 1000;
+  /* Vista «Últimas 50»: 500 lecturas de cada tabla → 50 bloques como máximo. */
+  const ULTIMAS_LECTURAS = 500;
+  const BLOQUES_ULTIMAS = 50;
+  /* Rangos rápidos del historial, en minutos. */
+  const RANGOS_MIN = {
+    '30m': 30, '1h': 60, '2h': 120, '4h': 240,
+    '8h': 480, '24h': 1440, '48h': 2880, '72h': 4320
+  };
   const K_PREFS  = 'refrig_extremos_prefs';
   const K_ASIGN  = 'refrig_asignacion_sondas_v3';
   const K_ASIGN2 = 'refrig_asignacion_sondas_v2';
-  const K_REPORTE = 'mollier_app_report_data';
-
   /* ------------------------------- CANALES -------------------------------- */
   const ALIAS_TEMP = [
     ['temp1', 'sonda1', 't1', 'temperatura1'],
@@ -575,60 +230,55 @@
     ['presion_descarga', 'presionDescarga', 'presion2', 'pres2', 'p_descarga', 'pDescarga', 'p2', 'presion_alta'],
     ['presion3', 'pres3', 'p3']
   ];
-
   /* Igual que el monitor: el firmware publica T1 succión, T2 evaporador,
      T3 descarga, T4 líquido y T5 ambiente. */
   const ASIGNACION_INICIAL = {
     psuct: 'pres1', pdesc: 'pres2',
     tsuct: 'temp1', tevap: 'temp2', tdesc: 'temp3', tliq: 'temp4', tamb: 'temp5'
   };
-
   const SLOTS = ['psuct', 'tsuct', 'pdesc', 'tdesc', 'tevap', 'tliq', 'tamb'];
-
   /* --------------------------------- ESTADO ------------------------------- */
   const $ = id => document.getElementById(id);
-
   let pUnit = 'psi';
   let tUnit = 'C';
   let prefs = {};
-  let filasPorIntervalo = [];
+  let vistaActual = 'ultimas50';
+  let rangoRapido = '1h';
+  let desdePersonalizado = null;
+  let hastaPersonalizado = null;
+  let filasMostradas = [];
   let filasCrudas = [];
   let ultimaCarga = null;
   let cargando = false;
-
   const COLS = [
-    { key: 'p1',      label: 'P1 Succión',          corto: 'P1 Succ', tipo: 'pres' },
-    { key: 'p2',      label: 'P2 Descarga',         corto: 'P2 Desc', tipo: 'pres' },
-    { key: 't1',      label: 'T1 Succión',          corto: 'T1 Succ', tipo: 'temp' },
-    { key: 't2',      label: 'T2 Evaporador',       corto: 'T2 Evap', tipo: 'temp' },
-    { key: 't3',      label: 'T3 Descarga',         corto: 'T3 Desc', tipo: 'temp' },
-    { key: 't4',      label: 'T4 Líquido',          corto: 'T4 Líq',  tipo: 'temp' },
-    { key: 't5',      label: 'T5 Ambiente',         corto: 'T5 Amb',  tipo: 'temp' },
-    { key: 'voltaje',   label: 'Voltaje',   corto: 'Voltaje',   tipo: 'volt' },
-    { key: 'corriente', label: 'Corriente', corto: 'Corriente', tipo: 'amp'  }
+    { key: 'p1',        nombre: 'P1',        corto: 'P1', label: 'P1 Succión',    tipo: 'pres', color: '#818cf8' },
+    { key: 'p2',        nombre: 'P2',        corto: 'P2', label: 'P2 Descarga',   tipo: 'pres', color: '#f472b6' },
+    { key: 't1',        nombre: 'T1',        corto: 'T1', label: 'T1 Succión',    tipo: 'temp', color: '#f87171' },
+    { key: 't2',        nombre: 'T2',        corto: 'T2', label: 'T2 Evaporador', tipo: 'temp', color: '#38bdf8' },
+    { key: 't3',        nombre: 'T3',        corto: 'T3', label: 'T3 Descarga',   tipo: 'temp', color: '#fb923c' },
+    { key: 't4',        nombre: 'T4',        corto: 'T4', label: 'T4 Líquido',    tipo: 'temp', color: '#34d399' },
+    { key: 't5',        nombre: 'T5',        corto: 'T5', label: 'T5 Ambiente',   tipo: 'temp', color: '#a78bfa' },
+    { key: 'voltaje',   nombre: 'Voltaje',   abbr: 'V', corto: 'V',  label: 'Voltaje',       tipo: 'volt', color: '#38bdf8' },
+    { key: 'corriente', nombre: 'Corriente', abbr: 'A', corto: 'A',  label: 'Corriente',     tipo: 'amp',  color: '#f97316' }
   ];
-
   /* Variables visibles en la tabla y en el CSV. La selección se guarda en las
      preferencias para conservarla entre visitas. */
   let varsVisibles = new Set(COLS.map(c => c.key));
-
   function columnasVisibles() {
     return COLS.filter(c => varsVisibles.has(c.key));
   }
-
   function pintarVariables() {
     const cont = $('variables');
     if (!cont) return;
-    cont.innerHTML = '<span class="variables-titulo">Mostrar</span>' +
-      COLS.map(c => {
-        const activa = varsVisibles.has(c.key);
-        return '<label class="var-check' + (activa ? ' marcada' : '') + '" title="' + c.label + '">' +
-               '<input type="checkbox" data-var="' + c.key + '"' + (activa ? ' checked' : '') + '>' +
-               '<span>' + (c.corto || c.label) + '</span>' +
-               '</label>';
-      }).join('');
+    cont.innerHTML = COLS.map(c => {
+      const activa = varsVisibles.has(c.key);
+      return '<button type="button" class="series-toggle' + (activa ? ' active' : '') + '"' +
+             ' data-var="' + c.key + '" title="' + c.label + '"' +
+             ' aria-pressed="' + (activa ? 'true' : 'false') + '">' +
+             '<span class="punto" style="background:' + c.color + '"></span>' +
+             '<span class="nombre-serie">' + c.corto + '</span></button>';
+    }).join('');
   }
-
   /* ------------------------------ ASIGNACIÓN ------------------------------ */
   function leerAsignacion() {
     const base = Object.assign({}, ASIGNACION_INICIAL);
@@ -644,9 +294,7 @@
     }
     return base;
   }
-
   let asignacion = leerAsignacion();
-
   /* ------------------------------- UTILIDADES ----------------------------- */
   function aNumero(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -662,7 +310,7 @@
     return (n !== null && n > -15 && n < 1500) ? n : null;
   }
   /* 318 V en una red de 120/220 V es una lectura inválida: se descarta para
-     que no estire los extremos de voltaje. El 0 se conserva (sin tensión). */
+     que no estire los promedios. El 0 se conserva (sin tensión). */
   function limpiarVoltaje(v) {
     const n = aNumero(v);
     return (n !== null && n >= 0 && n <= 300) ? n : null;
@@ -672,7 +320,6 @@
     return (n !== null && n >= 0 && n <= 100) ? n : null;
   }
   function p2(n) { return String(n).padStart(2, '0'); }
-
   /* Fecha local sin segundos: YYYY-MM-DD HH:MM (24 h). */
   function fechaCorta(ms) {
     const d = new Date(ms);
@@ -680,7 +327,13 @@
     return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
            ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
   }
-
+  /* Fecha local con segundos: YYYY-MM-DD HH:MM:SS (24 h). */
+  function fechaHora(valor) {
+    const d = new Date(valor);
+    if (isNaN(d.getTime())) return '—';
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+           ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  }
   /* Supabase devuelve fracciones de más de 3 dígitos y Safari las rechaza. */
   function fechaIso(valor) {
     if (valor === null || valor === undefined || valor === '') return null;
@@ -690,7 +343,6 @@
     const d = new Date(s);
     return isNaN(d.getTime()) ? null : d.toISOString();
   }
-
   function normalizarFilas(filas) {
     if (!Array.isArray(filas)) return [];
     return filas
@@ -702,7 +354,6 @@
       .filter(Boolean)
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   }
-
   /* ------------------------------ CANALES FILA ---------------------------- */
   function canalTemp(fila, n) {
     if (!fila) return null;
@@ -716,7 +367,6 @@
     }
     return null;
   }
-
   function canalPres(fila, n) {
     if (!fila) return null;
     let bruto = null;
@@ -733,7 +383,6 @@
     }
     return bruto;
   }
-
   function valorDeCanal(fila, canal) {
     if (!fila || !canal) return null;
     const m = /^(temp|pres)(\d+)$/.exec(canal);
@@ -741,11 +390,27 @@
     const n = parseInt(m[2], 10);
     return (m[1] === 'temp') ? canalTemp(fila, n) : canalPres(fila, n);
   }
-
   function valorSlot(fila, slotId) {
     return valorDeCanal(fila, asignacion[slotId]);
   }
-
+  /* Lee un canal de negocio de una fila. Acepta tanto filas ya normalizadas
+     ({ p1, p2, ..., voltaje, corriente }) como filas crudas de Supabase, que
+     se resuelven con la asignación de sondas. */
+  const SLOT_DE_CANAL = {
+    p1: 'psuct', p2: 'pdesc',
+    t1: 'tsuct', t2: 'tevap', t3: 'tdesc', t4: 'tliq', t5: 'tamb'
+  };
+  function valorFila(fila, key) {
+    if (!fila) return null;
+    if (key === 'voltaje') return limpiarVoltaje(fila.voltaje);
+    if (key === 'corriente') return limpiarCorriente(fila.corriente);
+    if (fila[key] !== undefined && fila[key] !== null && fila[key] !== '') {
+      const n = aNumero(fila[key]);
+      if (n !== null) return key.charAt(0) === 'p' ? limpiarPresion(n) : limpiarTemp(n);
+    }
+    const slot = SLOT_DE_CANAL[key];
+    return slot ? valorSlot(fila, slot) : null;
+  }
   /* ------------------------------- CONVERSIONES --------------------------- */
   function convTemp(v) {
     if (v === null || v === undefined) return null;
@@ -786,7 +451,6 @@
   function unidadAmp() {
     return 'A';
   }
-
   /* Unidad que corresponde a cada columna según su tipo. */
   function unidadDe(col) {
     if (!col) return '';
@@ -796,7 +460,6 @@
     if (col.delta) return unidadTempDelta();
     return unidadTemp();
   }
-
   /* Aplica la conversión de presentación correcta según el tipo de canal. */
   function convertirValor(v, col) {
     if (v === null || v === undefined) return null;
@@ -806,7 +469,6 @@
     if (col.delta) return convDelta(v);
     return convTemp(v);
   }
-
   /* --------------------------------- RED ---------------------------------- */
   function conTimeout(promesa, ms) {
     let timer;
@@ -815,7 +477,6 @@
     });
     return Promise.race([promesa, corte]).finally(() => clearTimeout(timer));
   }
-
   async function sbPedirTabla(consulta, tabla) {
     const url = SB_URL + '/rest/v1/' + tabla + '?' + consulta;
     const res = await conTimeout(fetch(url, {
@@ -826,18 +487,15 @@
       },
       cache: 'no-store'
     }), 20000);
-
     if (!res.ok) {
       const txt = await res.text().catch(() => '');
       throw new Error('Supabase HTTP ' + res.status + (txt ? ': ' + txt.substring(0, 120) : ''));
     }
     return res.json();
   }
-
   function sbPedir(consulta) {
     return sbPedirTabla(consulta, SB_TABLA);
   }
-
   function interpretarError(err, tabla) {
     const msg = String((err && err.message) || err || 'Error desconocido');
     const nombre = tabla || SB_TABLA;
@@ -848,7 +506,6 @@
     if (msg.indexOf('Failed to fetch') >= 0) return 'sin conexión o bloqueo de red/DNS.';
     return msg;
   }
-
   async function traerVentanaTabla(tabla, columnas, inicioMs, finMs) {
     const desde = encodeURIComponent(new Date(inicioMs).toISOString());
     const hasta = encodeURIComponent(new Date(finMs).toISOString());
@@ -857,7 +514,6 @@
     const filas = [];
     let offset = 0;
     let truncado = false;
-
     while (offset < MAX_FILAS) {
       const lote = await sbPedirTabla(base + '&limit=' + PAGINA + '&offset=' + offset, tabla);
       if (!Array.isArray(lote) || !lote.length) break;
@@ -868,11 +524,9 @@
     }
     return { filas: filas, truncado: truncado };
   }
-
   function traerVentana(inicioMs, finMs) {
     return traerVentanaTabla(SB_TABLA, '*', inicioMs, finMs);
   }
-
   /* Empareja cada lectura HVAC con la eléctrica más cercana (±30 s) por
      búsqueda binaria. Si no hay ninguna cerca, voltaje y corriente quedan en
      null. Devuelve las filas HVAC enriquecidas. */
@@ -881,12 +535,10 @@
       .map(f => ({ fila: f, t: new Date(f && f.created_at).getTime() }))
       .filter(o => Number.isFinite(o.t))
       .sort((a, b) => a.t - b.t);
-
     return (filasHvac || []).map(fila => {
       const t = new Date(fila && fila.created_at).getTime();
       let voltaje = null;
       let corriente = null;
-
       if (Number.isFinite(t) && energia.length) {
         let bajo = 0;
         let alto = energia.length - 1;
@@ -909,87 +561,91 @@
           corriente = limpiarCorriente(energia[indice].fila.corriente);
         }
       }
-
       return Object.assign({}, fila, { voltaje: voltaje, corriente: corriente });
     });
   }
-
-  /* ------------------------------- AGRUPACIÓN ----------------------------- */
-  function minMax(arr) {
-    let min = null, max = null;
-    for (let i = 0; i < arr.length; i++) {
-      const v = arr[i];
-      if (v === null || v === undefined) continue;
-      if (min === null || v < min) min = v;
-      if (max === null || v > max) max = v;
-    }
-    return { min: min, max: max };
-  }
-
-  function agruparEnIntervalos(filas, intervaloMin) {
-    if (!filas.length) return [];
-    const intervaloMs = intervaloMin * 60000;
-    const buckets = new Map();
-
-    filas.forEach(fila => {
-      const t = new Date(fila.created_at).getTime();
-      if (!Number.isFinite(t)) return;
-
-      const inicio = Math.floor(t / intervaloMs) * intervaloMs;
-      let b = buckets.get(inicio);
-      if (!b) {
-        b = {
-          inicio: inicio,
-          p1: [], p2: [],
-          t1: [], t2: [], t3: [], t4: [], t5: [],
-          voltaje: [], corriente: [],
-          muestras: 0
-        };
-        buckets.set(inicio, b);
+  /* Añade las lecturas eléctricas que no tienen HVAC a ±30 s, para que se
+     vean aunque `lecturas_hvac` esté vacía o atrasada. */
+  function filasSoloEnergia(filasHvac, filasEnergia) {
+    const tiemposHvac = filasHvac
+      .map(f => new Date(f.created_at).getTime())
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+    const hayHvacCerca = t => {
+      let bajo = 0;
+      let alto = tiemposHvac.length;
+      while (bajo < alto) {
+        const medio = (bajo + alto) >> 1;
+        if (tiemposHvac[medio] < t) bajo = medio + 1;
+        else alto = medio;
       }
-      b.muestras++;
-
-      const p1 = valorSlot(fila, 'psuct');
-      const p2v = valorSlot(fila, 'pdesc');
-      const t1 = valorSlot(fila, 'tsuct');
-      const t2 = valorSlot(fila, 'tevap');
-      const t3 = valorSlot(fila, 'tdesc');
-      const t4 = valorSlot(fila, 'tliq');
-      const t5 = valorSlot(fila, 'tamb');
-
-      if (p1 !== null) b.p1.push(p1);
-      if (p2v !== null) b.p2.push(p2v);
-      if (t1 !== null) b.t1.push(t1);
-      if (t2 !== null) b.t2.push(t2);
-      if (t3 !== null) b.t3.push(t3);
-      if (t4 !== null) b.t4.push(t4);
-      if (t5 !== null) b.t5.push(t5);
-
-      /* Canales eléctricos: vienen cruzados desde lecturas_energia o como
-         filas propias cuando no hay lectura HVAC cerca. */
-      const v = limpiarVoltaje(fila.voltaje);
-      const a = limpiarCorriente(fila.corriente);
-      if (v !== null) b.voltaje.push(v);
-      if (a !== null) b.corriente.push(a);
-    });
-
-    return Array.from(buckets.values())
-      .map(b => ({
-        inicio: b.inicio,
-        p1: minMax(b.p1),
-        p2: minMax(b.p2),
-        t1: minMax(b.t1),
-        t2: minMax(b.t2),
-        t3: minMax(b.t3),
-        t4: minMax(b.t4),
-        t5: minMax(b.t5),
-        voltaje: minMax(b.voltaje),
-        corriente: minMax(b.corriente),
-        muestras: b.muestras
-      }))
-      .sort((a, b) => b.inicio - a.inicio);
+      const siguiente = bajo < tiemposHvac.length ? Math.abs(tiemposHvac[bajo] - t) : Infinity;
+      const anterior = bajo > 0 ? Math.abs(tiemposHvac[bajo - 1] - t) : Infinity;
+      return Math.min(siguiente, anterior) <= CRUCE_ENERGIA_MS;
+    };
+    return filasEnergia
+      .map(e => ({ fila: e, t: new Date(e.created_at).getTime() }))
+      .filter(o => Number.isFinite(o.t) && !hayHvacCerca(o.t))
+      .map(o => ({
+        created_at: o.fila.created_at,
+        voltaje: limpiarVoltaje(o.fila.voltaje),
+        corriente: limpiarCorriente(o.fila.corriente)
+      }));
   }
-
+  /* ------------------------------- PROMEDIADO ----------------------------- */
+  /* Promedio aritmético de cada canal, ignorando nulls. Si un canal no tiene
+     ningún valor válido en el bloque, su promedio es null. */
+  function calcularPromedios(filas) {
+    const suma = {};
+    const cuenta = {};
+    COLS.forEach(c => { suma[c.key] = 0; cuenta[c.key] = 0; });
+    (filas || []).forEach(fila => {
+      COLS.forEach(c => {
+        const v = valorFila(fila, c.key);
+        if (v !== null && Number.isFinite(v)) {
+          suma[c.key] += v;
+          cuenta[c.key]++;
+        }
+      });
+    });
+    const out = {};
+    COLS.forEach(c => { out[c.key] = cuenta[c.key] ? suma[c.key] / cuenta[c.key] : null; });
+    return out;
+  }
+  /* Agrupa las filas en bloques de hasta 10 lecturas. Un hueco de más de
+     2 minutos entre lecturas consecutivas cierra el bloque actual. La fecha
+     del bloque es la de su última lectura. */
+  function agruparEnBloquesDe10(filas) {
+    const orden = (filas || [])
+      .filter(f => f && Number.isFinite(new Date(f.created_at).getTime()))
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const bloques = [];
+    let actual = [];
+    let ultimoMs = null;
+    const cerrar = () => {
+      if (!actual.length) return;
+      const promedios = calcularPromedios(actual);
+      const ultima = actual[actual.length - 1];
+      bloques.push(Object.assign(
+        { created_at: ultima.created_at },
+        promedios,
+        { muestras: actual.length }
+      ));
+      actual = [];
+    };
+    orden.forEach(fila => {
+      const t = new Date(fila.created_at).getTime();
+      if (actual.length &&
+          (actual.length >= MAX_BLOQUE ||
+           (ultimoMs !== null && (t - ultimoMs) > HUECO_BLOQUE_MS))) {
+        cerrar();
+      }
+      actual.push(fila);
+      ultimoMs = t;
+    });
+    cerrar();
+    return bloques;
+  }
   /* -------------------------------- FORMATO ------------------------------- */
   function fmtValor(v, col) {
     if (v === null || v === undefined) return '—';
@@ -997,170 +653,135 @@
     if (x === null || !Number.isFinite(x)) return '—';
     return x.toFixed(1);
   }
-
-  function fmtMinMax(par, col) {
-    const a = fmtValor(par.min, col);
-    const b = fmtValor(par.max, col);
-    if (a === '—' && b === '—') return '—';
-    return a + ' / ' + b;
-  }
-
   /* -------------------------------- CABECERA ------------------------------ */
   function renderCabecera() {
-    let html = '<tr><th>Intervalo</th>';
-
+    let html = '<tr><th>Fecha/hora</th>';
     columnasVisibles().forEach(c => {
-      html += '<th title="' + c.label + '">' + (c.corto || c.label) +
-              '<small>mín/máx ' + unidadDe(c) + '</small></th>';
+      html += '<th title="' + c.label + '">' + (c.abbr || c.nombre);
+      if (!c.abbr) html += '<small>' + unidadDe(c) + '</small>';
+      html += '</th>';
     });
-
-    html += '<th>Muestras<small>lecturas</small></th></tr>';
+    html += '<th>N.º<small>lecturas</small></th></tr>';
     $('cabecera').innerHTML = html;
   }
-
   /* --------------------------------- RENDER ------------------------------- */
+  /* La tabla se muestra del bloque más reciente al más antiguo. */
+  function filasParaMostrar() {
+    return filasMostradas.slice().reverse();
+  }
   function render() {
     const cuerpo = $('cuerpo');
     const cols = columnasVisibles();
-
     renderCabecera();
-
-    if (!filasPorIntervalo.length) {
+    if (!filasMostradas.length) {
       cuerpo.innerHTML = '<tr><td colspan="' + (cols.length + 2) + '" class="sin-datos">' +
         'No hay lecturas en el rango solicitado.</td></tr>';
-      $('resumenInfo').textContent = '';
       return;
     }
-
     const filas = [];
-    filasPorIntervalo.forEach(row => {
-      let celdas = '<td>' + fechaCorta(row.inicio) + '</td>';
-
+    filasParaMostrar().forEach(row => {
+      let celdas = '<td>' + fechaHora(row.created_at) + '</td>';
       cols.forEach(c => {
-        const par = row[c.key];
-        celdas += '<td>' + fmtMinMax(par, c) + '</td>';
+        celdas += '<td>' + fmtValor(row[c.key], c) + '</td>';
       });
-
       celdas += '<td>' + row.muestras + '</td>';
       filas.push('<tr>' + celdas + '</tr>');
     });
     cuerpo.innerHTML = filas.join('');
   }
-
   /* --------------------------------- CARGA -------------------------------- */
-  function leerIntervalo() {
-    const v = parseFloat($('inIntervalo').value);
-    if (!Number.isFinite(v) || v < 1 || v > 120) return null;
-    return Math.round(v);
+  function ventanaHistorial() {
+    if (rangoRapido === 'personalizado') {
+      const ini = desdePersonalizado ? new Date(desdePersonalizado).getTime() : NaN;
+      const fin = hastaPersonalizado ? new Date(hastaPersonalizado).getTime() : NaN;
+      if (!Number.isFinite(ini) || !Number.isFinite(fin) || ini >= fin) return null;
+      return { desde: ini, hasta: fin };
+    }
+    const minutos = RANGOS_MIN[rangoRapido] || 60;
+    const fin = Date.now();
+    return { desde: fin - minutos * 60000, hasta: fin };
   }
-
-  function leerRangoHoras() {
-    const v = parseFloat($('inRango').value);
-    if (!Number.isFinite(v) || v < 0.5 || v > 72) return null;
-    return v;
-  }
-
   async function cargar() {
     if (cargando) return;
-
-    const intervaloMin = leerIntervalo();
-    const rangoHoras = leerRangoHoras();
-
-    if (intervaloMin === null) { aviso('El intervalo debe estar entre 1 y 120 minutos.', true); return; }
-    if (rangoHoras === null) { aviso('El rango debe estar entre 0,5 y 72 horas.', true); return; }
-
-    const fin = Date.now();
-    const inicio = fin - rangoHoras * 3600000;
-
+    const ultimas = vistaActual === 'ultimas50';
+    let ventana = null;
+    if (!ultimas) {
+      ventana = ventanaHistorial();
+      if (!ventana) {
+        aviso('El rango personalizado no es válido: revisa «Desde» y «Hasta».', true);
+        actualizarBadge('error');
+        return;
+      }
+    }
     cargando = true;
-    $('btnCargar').disabled = true;
-    $('estado').textContent = 'Cargando…';
-    $('estado').classList.remove('error');
-    $('nota').textContent = '';
-    $('resumenInfo').textContent = '';
-
+    actualizarBadge('cargando');
+    $('btnCSV').disabled = true;
     try {
-      /* Las dos fuentes viven en tablas distintas y pueden fallar por
-         separado: se piden en paralelo y se tolera que falle solo una. */
-      const resultados = await Promise.allSettled([
-        traerVentanaTabla(SB_TABLA, '*', inicio, fin),
-        traerVentanaTabla(SB_TABLA_ENERGIA, 'created_at,voltaje,corriente', inicio, fin)
-      ]);
-
+      let resultados;
+      if (ultimas) {
+        /* Las 500 lecturas más recientes de cada tabla. */
+        resultados = await Promise.allSettled([
+          sbPedirTabla('select=*&order=created_at.desc&limit=' + ULTIMAS_LECTURAS, SB_TABLA),
+          sbPedirTabla('select=created_at,voltaje,corriente&order=created_at.desc&limit=' +
+                       ULTIMAS_LECTURAS, SB_TABLA_ENERGIA)
+        ]);
+      } else {
+        resultados = await Promise.allSettled([
+          traerVentanaTabla(SB_TABLA, '*', ventana.desde, ventana.hasta),
+          traerVentanaTabla(SB_TABLA_ENERGIA, 'created_at,voltaje,corriente', ventana.desde, ventana.hasta)
+        ]);
+      }
       const resHvac = resultados[0];
       const resEnergia = resultados[1];
       const hvacOk = resHvac.status === 'fulfilled';
       const energiaOk = resEnergia.status === 'fulfilled';
-
       /* Si no se pudo leer ninguna de las dos, es un error de carga. */
       if (!hvacOk && !energiaOk) throw resHvac.reason || resEnergia.reason;
-
-      const filasHvac = hvacOk ? normalizarFilas(resHvac.value.filas) : [];
-      const filasEnergia = energiaOk ? normalizarFilas(resEnergia.value.filas) : [];
-
+      const crudoHvac = hvacOk ? (ultimas ? resHvac.value : resHvac.value.filas) : [];
+      const crudoEnergia = energiaOk ? (ultimas ? resEnergia.value : resEnergia.value.filas) : [];
+      const filasHvac = normalizarFilas(crudoHvac);
+      const filasEnergia = normalizarFilas(crudoEnergia);
       /* 1) Cruzar cada fila HVAC con la lectura eléctrica más cercana. */
       const cruzadas = cruzarEnergia(filasHvac, filasEnergia);
-
-      /* 2) Conservar las lecturas eléctricas que no tienen HVAC a ±30 s,
-            para que se vean aunque lecturas_hvac esté vacía. */
-      const tiemposHvac = filasHvac
-        .map(f => new Date(f.created_at).getTime())
-        .filter(Number.isFinite)
-        .sort((a, b) => a - b);
-
-      const hayHvacCerca = t => {
-        let bajo = 0;
-        let alto = tiemposHvac.length;
-        while (bajo < alto) {
-          const medio = (bajo + alto) >> 1;
-          if (tiemposHvac[medio] < t) bajo = medio + 1;
-          else alto = medio;
-        }
-        const siguiente = bajo < tiemposHvac.length ? Math.abs(tiemposHvac[bajo] - t) : Infinity;
-        const anterior = bajo > 0 ? Math.abs(tiemposHvac[bajo - 1] - t) : Infinity;
-        return Math.min(siguiente, anterior) <= CRUCE_ENERGIA_MS;
-      };
-
-      const soloEnergia = filasEnergia
-        .map(e => ({ fila: e, t: new Date(e.created_at).getTime() }))
-        .filter(o => Number.isFinite(o.t) && !hayHvacCerca(o.t))
-        .map(o => ({
-          created_at: o.fila.created_at,
-          voltaje: limpiarVoltaje(o.fila.voltaje),
-          corriente: limpiarCorriente(o.fila.corriente)
-        }));
-
-      /* La consulta filtra por created_at, pero se recorta igualmente a la
-         ventana exacta para descartar lecturas en el borde. */
-      filasCrudas = cruzadas.concat(soloEnergia)
-        .filter(f => {
+      /* 2) Conservar las lecturas eléctricas sin HVAC a ±30 s. */
+      const soloEnergia = filasSoloEnergia(filasHvac, filasEnergia);
+      let combinadas = cruzadas.concat(soloEnergia)
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      /* En historial se recorta a la ventana exacta para descartar lecturas
+         en el borde de la consulta. */
+      let inicio;
+      let fin;
+      if (ultimas) {
+        const tiempos = combinadas
+          .map(f => new Date(f.created_at).getTime())
+          .filter(Number.isFinite);
+        inicio = tiempos.length ? Math.min.apply(null, tiempos) : Date.now();
+        fin = tiempos.length ? Math.max.apply(null, tiempos) : Date.now();
+      } else {
+        inicio = ventana.desde;
+        fin = ventana.hasta;
+        combinadas = combinadas.filter(f => {
           const t = new Date(f.created_at).getTime();
           return t >= inicio - 2000 && t <= fin + 2000;
-        })
-        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-      /* Si el usuario cambió el intervalo mientras se descargaba, se
-         respeta el valor actual. */
-      const intervaloAplicado = leerIntervalo() || intervaloMin;
-      filasPorIntervalo = agruparEnIntervalos(filasCrudas, intervaloAplicado);
-
+        });
+      }
+      filasCrudas = combinadas;
+      /* Bloques de 10 lecturas; en «Últimas 50» se conservan los 50 últimos. */
+      let bloques = agruparEnBloquesDe10(filasCrudas);
+      if (ultimas) bloques = bloques.slice(-BLOQUES_ULTIMAS);
+      filasMostradas = bloques;
       ultimaCarga = {
-        intervaloMin: intervaloAplicado,
-        rangoHoras: rangoHoras,
+        vista: vistaActual,
+        rangoRapido: rangoRapido,
         desde: inicio,
         hasta: fin,
         lecturas: filasCrudas.length,
-        intervalos: filasPorIntervalo.length,
+        bloques: filasMostradas.length,
         origen: 'Supabase'
       };
-
       render();
-      $('estado').textContent = 'Listo · Supabase';
-      $('resumenInfo').textContent =
-        filasCrudas.length + ' lecturas · ' +
-        filasPorIntervalo.length + ' intervalos de ' + intervaloAplicado + ' min · ' +
-        fechaCorta(inicio) + ' → ' + fechaCorta(fin);
-
+      actualizarBadge('ok');
+      guardarPrefs();
       const notas = [];
       if (!hvacOk) {
         notas.push('No se pudo leer lecturas_hvac: ' + interpretarError(resHvac.reason, SB_TABLA) +
@@ -1170,59 +791,28 @@
         notas.push('No se pudo leer lecturas_energia: ' + interpretarError(resEnergia.reason, SB_TABLA_ENERGIA) +
                    ' Voltaje y corriente aparecerán vacíos.');
       }
-      if (hvacOk && resHvac.value.truncado) {
-        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas HVAC: reduzca el rango o aumente el intervalo.');
+      if (!ultimas && hvacOk && resHvac.value.truncado) {
+        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas HVAC: reduce el rango de fechas.');
       }
-      if (energiaOk && resEnergia.value.truncado) {
-        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas eléctricas: reduzca el rango o aumente el intervalo.');
+      if (!ultimas && energiaOk && resEnergia.value.truncado) {
+        notas.push('Se alcanzó el tope de ' + MAX_FILAS + ' lecturas eléctricas: reduce el rango de fechas.');
       }
-      $('nota').textContent = notas.join(' ');
-      guardarPrefs();
+      if (notas.length) aviso(notas.join(' '), true);
     } catch (err) {
-      $('estado').textContent = 'Error';
-      $('estado').classList.add('error');
-      $('nota').textContent = 'No se pudo cargar: ' + interpretarError(err);
-      filasPorIntervalo = [];
+      filasMostradas = [];
       filasCrudas = [];
       ultimaCarga = null;
       render();
+      actualizarBadge('error');
+      aviso('No se pudo cargar: ' + interpretarError(err), true);
     } finally {
       cargando = false;
-      $('btnCargar').disabled = false;
+      $('btnCSV').disabled = false;
     }
   }
-
-  /* Reagrupa las filas ya descargadas (cambio de intervalo) sin volver a
-     pedir datos a la red. */
-  function recalcular() {
-    if (!filasCrudas.length || !ultimaCarga) return false;
-
-    const intervaloMin = leerIntervalo();
-    if (intervaloMin === null) {
-      aviso('El intervalo debe estar entre 1 y 120 minutos.', true);
-      $('estado').textContent = 'Listo · ' + ultimaCarga.origen;
-      return false;
-    }
-
-    filasPorIntervalo = agruparEnIntervalos(filasCrudas, intervaloMin);
-
-    ultimaCarga.intervaloMin = intervaloMin;
-    ultimaCarga.lecturas = filasCrudas.length;
-    ultimaCarga.intervalos = filasPorIntervalo.length;
-
-    render();
-    $('estado').textContent = 'Listo · ' + ultimaCarga.origen;
-    $('resumenInfo').textContent =
-      filasCrudas.length + ' lecturas · ' +
-      filasPorIntervalo.length + ' intervalos de ' + intervaloMin + ' min · ' +
-      fechaCorta(ultimaCarga.desde) + ' → ' + fechaCorta(ultimaCarga.hasta);
-    guardarPrefs();
-    return true;
-  }
-
   /* ---------------------------------- CSV --------------------------------- */
   /* Separador ";" y decimal con coma: es lo que Excel en español abre bien.
-     Fechas sin segundos y unidades dentro del encabezado. */
+     Fechas con segundos y unidades dentro del encabezado. */
   function celdaCSV(valor) {
     const txt = String(valor === null || valor === undefined ? '' : valor);
     if (txt.indexOf(';') >= 0 || txt.indexOf('"') >= 0 || txt.indexOf('\n') >= 0) {
@@ -1230,58 +820,46 @@
     }
     return txt;
   }
-
   function numeroCSV(v, col) {
     if (v === null || v === undefined) return '';
     const x = convertirValor(v, col);
     if (x === null || !Number.isFinite(x)) return '';
     return x.toFixed(2).replace('.', ',');
   }
-
   function exportarCSV() {
-    if (!filasPorIntervalo.length || !ultimaCarga) {
+    if (!filasMostradas.length || !ultimaCarga) {
       aviso('No hay datos para exportar. Carga primero el registro.', true);
       return;
     }
-
-    const cabecera = ['Intervalo_inicio'];
+    const cabecera = ['Fecha/hora'];
     const cols = columnasVisibles();
-
     cols.forEach(c => {
-      const u = unidadDe(c);
-      const etiqueta = c.label.replace(/\s*·\s*/g, ' ').trim();
-      cabecera.push(etiqueta + '_min (' + u + ')');
-      cabecera.push(etiqueta + '_max (' + u + ')');
+      cabecera.push(c.nombre + ' (' + unidadDe(c) + ')');
     });
     cabecera.push('Muestras');
-
     const lineas = [cabecera.map(celdaCSV).join(';')];
-
-    filasPorIntervalo.forEach(row => {
-      const campos = [fechaCorta(row.inicio)];
+    filasParaMostrar().forEach(row => {
+      const campos = [fechaHora(row.created_at)];
       cols.forEach(c => {
-        campos.push(numeroCSV(row[c.key].min, c));
-        campos.push(numeroCSV(row[c.key].max, c));
+        campos.push(numeroCSV(row[c.key], c));
       });
       campos.push(row.muestras);
       lineas.push(campos.map(celdaCSV).join(';'));
     });
-
     const csv = '\uFEFF' + lineas.join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const enlace = document.createElement('a');
     enlace.href = url;
-    enlace.download = 'extremos_' + ultimaCarga.intervaloMin + 'min_' +
-      String(ultimaCarga.rangoHoras).replace('.', '-') + 'h_' +
+    enlace.download = 'extremos_' +
+      (vistaActual === 'ultimas50' ? 'ultimas50' : 'historial') + '_' +
       fechaCorta(Date.now()).slice(0, 10) + '.csv';
     document.body.appendChild(enlace);
     enlace.click();
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    aviso('CSV exportado: ' + filasPorIntervalo.length + ' intervalos.');
+    aviso('CSV exportado: ' + filasMostradas.length + ' bloques.');
   }
-
   /* --------------------------------- AVISOS ------------------------------- */
   let toastTimer = null;
   function aviso(txt, esError) {
@@ -1290,54 +868,83 @@
     el.style.borderColor = esError ? 'var(--crit)' : 'var(--line-fuerte)';
     el.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('visible'), 3600);
   }
-
+  /* ------------------------------ BADGE ESTADO ---------------------------- */
+  function etiquetaRango() {
+    if (vistaActual === 'ultimas50') return 'Últimas 50';
+    if (rangoRapido === 'personalizado') {
+      const d = desdePersonalizado ? fechaCorta(new Date(desdePersonalizado).getTime()) : '—';
+      const h = hastaPersonalizado ? fechaCorta(new Date(hastaPersonalizado).getTime()) : '—';
+      return 'Historial · ' + d + ' → ' + h;
+    }
+    return 'Historial · ' + rangoRapido;
+  }
+  function actualizarBadge(estado) {
+    const b = $('statusBadge');
+    if (!b) return;
+    b.classList.remove('cargando', 'ok', 'error');
+    if (estado === 'cargando') {
+      b.classList.add('cargando');
+      b.textContent = '● Cargando…';
+      b.title = 'Consultando Supabase';
+      return;
+    }
+    if (estado === 'error') {
+      b.classList.add('error');
+      b.textContent = '● Error';
+      b.title = 'No se pudieron leer los datos';
+      return;
+    }
+    b.classList.add('ok');
+    const n = ultimaCarga ? ultimaCarga.bloques : filasMostradas.length;
+    const txt = etiquetaRango() + ' · ' + n + (n === 1 ? ' bloque' : ' bloques');
+    b.textContent = '● ' + txt;
+    b.title = txt + (ultimaCarga ? ' · ' + ultimaCarga.lecturas + ' lecturas' : '');
+  }
   /* ------------------------------ PREFERENCIAS ---------------------------- */
   function guardarPrefs() {
     try {
       prefs = {
-        intervalo: $('inIntervalo').value,
-        rango: $('inRango').value,
-        pUnit: $('selPres').value,
-        tUnit: $('selTemp').value,
+        vista: vistaActual,
+        rangoRapido: rangoRapido,
         vars: Array.from(varsVisibles),
         tema: document.documentElement.getAttribute('data-tema')
       };
+      if (vistaActual === 'historial' && rangoRapido === 'personalizado') {
+        prefs.desde = desdePersonalizado || null;
+        prefs.hasta = hastaPersonalizado || null;
+      }
       localStorage.setItem(K_PREFS, JSON.stringify(prefs));
     } catch (e) { /* modo privado: se ignora */ }
   }
-
   function cargarPrefs() {
     let guardado = {};
     try { guardado = JSON.parse(localStorage.getItem(K_PREFS) || '{}') || {}; } catch (e) {}
-
     /* Variables visibles: se descartan claves que ya no existan en la tabla. */
     const clavesValidas = new Set(COLS.map(c => c.key));
     if (Array.isArray(guardado.vars)) {
       varsVisibles = new Set(guardado.vars.filter(k => clavesValidas.has(k)));
     }
-
-    let reporte = {};
-    try { reporte = JSON.parse(localStorage.getItem(K_REPORTE) || '{}') || {}; } catch (e) {}
-
-    $('inIntervalo').value = guardado.intervalo || '5';
-    $('inRango').value = guardado.rango || '4';
-
-    const pGuardada = guardado.pUnit || reporte.pUnitSelect;
-    if (pGuardada === 'bar' || pGuardada === 'kpa' || pGuardada === 'psi') $('selPres').value = pGuardada;
-
-    const tGuardada = guardado.tUnit || reporte.tUnitSelect;
-    if (tGuardada === 'C' || tGuardada === 'F') $('selTemp').value = tGuardada;
-
-    pUnit = $('selPres').value;
-    tUnit = $('selTemp').value;
-
+    vistaActual = guardado.vista === 'historial' ? 'historial' : 'ultimas50';
+    const rangosValidos = Object.keys(RANGOS_MIN).concat('personalizado');
+    rangoRapido = rangosValidos.indexOf(guardado.rangoRapido) >= 0 ? guardado.rangoRapido : '1h';
+    if (rangoRapido === 'personalizado') {
+      desdePersonalizado = typeof guardado.desde === 'string' ? guardado.desde : null;
+      hastaPersonalizado = typeof guardado.hasta === 'string' ? guardado.hasta : null;
+      const ini = desdePersonalizado ? new Date(desdePersonalizado).getTime() : NaN;
+      const fin = hastaPersonalizado ? new Date(hastaPersonalizado).getTime() : NaN;
+      if (!Number.isFinite(ini) || !Number.isFinite(fin) || ini >= fin) {
+        rangoRapido = '1h';
+        desdePersonalizado = null;
+        hastaPersonalizado = null;
+      }
+    }
     const tema = guardado.tema === 'claro' ? 'claro' : 'oscuro';
     aplicarTema(tema);
     pintarVariables();
+    actualizarMenu();
   }
-
   /* ---------------------------------- TEMA -------------------------------- */
   function aplicarTema(tema) {
     document.documentElement.setAttribute('data-tema', tema);
@@ -1345,35 +952,106 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', tema === 'claro' ? '#eef2f7' : '#0f172a');
   }
-
   function alternarTema() {
     const actual = document.documentElement.getAttribute('data-tema');
     aplicarTema(actual === 'claro' ? 'oscuro' : 'claro');
     guardarPrefs();
   }
-
-  /* --------------------------------- RELOJ -------------------------------- */
-  function pintarReloj() {
-    const d = new Date();
-    $('reloj').textContent = fechaCorta(d.getTime()) + ':' + p2(d.getSeconds());
+  /* ----------------------------- MENÚ DE RANGO ---------------------------- */
+  function aInputLocal(ms) {
+    const d = new Date(ms);
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+           'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
   }
-
+  function rellenarFechas() {
+    const ahora = Date.now();
+    if (!$('inDesde').value) {
+      const d = desdePersonalizado ? new Date(desdePersonalizado).getTime() : ahora - 3600000;
+      $('inDesde').value = aInputLocal(d);
+    }
+    if (!$('inHasta').value) {
+      const h = hastaPersonalizado ? new Date(hastaPersonalizado).getTime() : ahora;
+      $('inHasta').value = aInputLocal(h);
+    }
+  }
+  function actualizarMenu() {
+    $('btnVistaUltimas50').classList.toggle('active', vistaActual === 'ultimas50');
+    $('btnVistaHistorial').classList.toggle('active', vistaActual === 'historial');
+    document.querySelectorAll('[data-rango]').forEach(boton => {
+      boton.classList.toggle('active', boton.getAttribute('data-rango') === rangoRapido);
+    });
+    $('seccionRangoRapido').classList.toggle('oculto', vistaActual !== 'historial');
+    const personalizado = vistaActual === 'historial' && rangoRapido === 'personalizado';
+    $('seccionPersonalizado').classList.toggle('visible', personalizado);
+    if (personalizado) rellenarFechas();
+  }
+  function alternarMenu() {
+    const abierto = $('rangeMenu').classList.toggle('open');
+    $('btnRango').setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    if (abierto) actualizarMenu();
+  }
+  function cerrarMenu() {
+    $('rangeMenu').classList.remove('open');
+    $('btnRango').setAttribute('aria-expanded', 'false');
+  }
+  function cambiarVista(vista) {
+    vistaActual = vista === 'historial' ? 'historial' : 'ultimas50';
+    actualizarMenu();
+    cerrarMenu();
+    cargar();
+  }
+  function elegirRango(rango) {
+    if (rango === 'personalizado') {
+      vistaActual = 'historial';
+      rangoRapido = 'personalizado';
+      actualizarMenu();
+      return;
+    }
+    rangoRapido = rango;
+    desdePersonalizado = null;
+    hastaPersonalizado = null;
+    actualizarMenu();
+    cerrarMenu();
+    cargar();
+  }
+  function aplicarPersonalizado() {
+    const d = $('inDesde').value;
+    const h = $('inHasta').value;
+    if (!d || !h) {
+      aviso('Indica la fecha y hora de inicio y fin.', true);
+      return;
+    }
+    const ini = new Date(d).getTime();
+    const fin = new Date(h).getTime();
+    if (!Number.isFinite(ini) || !Number.isFinite(fin)) {
+      aviso('Las fechas no son válidas.', true);
+      return;
+    }
+    if (ini >= fin) {
+      aviso('«Desde» debe ser anterior a «Hasta».', true);
+      return;
+    }
+    desdePersonalizado = new Date(ini).toISOString();
+    hastaPersonalizado = new Date(fin).toISOString();
+    rangoRapido = 'personalizado';
+    vistaActual = 'historial';
+    actualizarMenu();
+    cerrarMenu();
+    cargar();
+  }
   /* -------------------------------- EVENTOS ------------------------------- */
   function enlazar() {
-    $('btnCargar').addEventListener('click', cargar);
     $('btnCSV').addEventListener('click', exportarCSV);
-    $('btnImprimir').addEventListener('click', () => window.print());
+    $('btnPDF').addEventListener('click', () => window.print());
     $('btnTema').addEventListener('click', alternarTema);
-
     /* Marcar/desmarcar una variable la oculta o la vuelve a mostrar. */
-    $('variables').addEventListener('change', evento => {
-      const input = evento.target.closest('input[data-var]');
-      if (!input) return;
-      const clave = input.getAttribute('data-var');
-      if (input.checked) varsVisibles.add(clave);
-      else varsVisibles.delete(clave);
-      const etiqueta = input.closest('.var-check');
-      if (etiqueta) etiqueta.classList.toggle('marcada', input.checked);
+    $('variables').addEventListener('click', evento => {
+      const boton = evento.target.closest('button[data-var]');
+      if (!boton) return;
+      const clave = boton.getAttribute('data-var');
+      if (varsVisibles.has(clave)) varsVisibles.delete(clave);
+      else varsVisibles.add(clave);
+      pintarVariables();
       render();
       guardarPrefs();
     });
@@ -1383,50 +1061,44 @@
       render();
       guardarPrefs();
     });
-
-    ['selPres', 'selTemp'].forEach(id => {
-      $(id).addEventListener('change', () => {
-        pUnit = $('selPres').value;
-        tUnit = $('selTemp').value;
-        render();
-        guardarPrefs();
-      });
+    $('btnRango').addEventListener('click', evento => {
+      evento.stopPropagation();
+      alternarMenu();
     });
-
-    $('inIntervalo').addEventListener('change', () => {
-      if (filasCrudas.length && ultimaCarga) {
-        $('estado').textContent = 'Recalculando…';
-        recalcular();
-      }
+    $('btnVistaUltimas50').addEventListener('click', () => cambiarVista('ultimas50'));
+    $('btnVistaHistorial').addEventListener('click', () => cambiarVista('historial'));
+    document.querySelectorAll('[data-rango]').forEach(boton => {
+      boton.addEventListener('click', () => elegirRango(boton.getAttribute('data-rango')));
     });
-    $('inRango').addEventListener('change', () => { if (ultimaCarga) cargar(); });
-
+    $('btnAplicarRango').addEventListener('click', aplicarPersonalizado);
+    document.addEventListener('click', evento => {
+      if (!$('rangeMenu').classList.contains('open')) return;
+      if (evento.target.closest &&
+          (evento.target.closest('#rangeMenu') || evento.target.closest('#btnRango'))) return;
+      cerrarMenu();
+    });
     document.addEventListener('keydown', evento => {
-      if (evento.key === 'Enter' && (evento.target === $('inIntervalo') || evento.target === $('inRango'))) {
-        cargar();
+      if (evento.key === 'Escape') cerrarMenu();
+      if (evento.key === 'Enter' &&
+          (evento.target === $('inDesde') || evento.target === $('inHasta'))) {
+        aplicarPersonalizado();
       }
     });
   }
-
   /* --------------------------------- INICIO ------------------------------- */
   function init() {
     cargarPrefs();
     enlazar();
-    pintarReloj();
-    setInterval(pintarReloj, 1000);
     render();
     cargar();
   }
-
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
 </script>
-
 <!-- Orientación: en el móvil se fuerza el horizontal igual que en grafica.html -->
 <script>
   window.quiereVertical = false;
-
   async function enterFullscreen() {
     const aviso = document.getElementById('avisoGirar');
     const el = document.documentElement;
@@ -1446,7 +1118,6 @@
       try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
     }
   }
-
   function actualizarAvisoGirar() {
     const aviso = document.getElementById('avisoGirar');
     if (!aviso) return;
@@ -1458,7 +1129,6 @@
       aviso.classList.remove('force-hint');
     }
   }
-
   let intentoHorizontalHecho = false;
   function intentarHorizontal(ev) {
     if (intentoHorizontalHecho || window.quiereVertical) return;
@@ -1468,7 +1138,6 @@
     try { enterFullscreen(); } catch (_) {}
     setTimeout(function () { intentoHorizontalHecho = false; }, 4000);
   }
-
   document.addEventListener('DOMContentLoaded', function () {
     const boton = document.getElementById('btnHorizontal');
     if (boton) boton.addEventListener('click', enterFullscreen);
@@ -1478,7 +1147,6 @@
       setTimeout(actualizarAvisoGirar, 300);
     });
   });
-
   ['touchstart', 'pointerdown', 'click'].forEach(function (ev) {
     document.addEventListener(ev, intentarHorizontal, { passive: true });
   });
